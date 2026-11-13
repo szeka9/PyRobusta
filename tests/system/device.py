@@ -43,8 +43,8 @@ class Device:
             current_config = {}
 
             for line in config_lines:
-                line = line.rstrip("\r\n").split("#")[0]
-                if not line.strip():
+                line = line.strip()
+                if not line or line.startswith("#"):
                     continue
                 parts = line.split("=", 1)
                 key = parts[0].strip()

@@ -2,12 +2,11 @@
 Helper functions to install assets.
 """
 
-from os import mkdir, stat
+from os import mkdir, stat, listdir
 
 try:
     from os import ilistdir
 except ImportError:
-    from os import listdir
 
     def ilistdir(path):
         """Fallback definition of ilistdir"""
