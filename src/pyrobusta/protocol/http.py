@@ -725,6 +725,8 @@ class HttpEngine:
         self.headers = self._parse_headers(rx.peek(blank_idx))
         if self.version == b"HTTP/1.1" and "host" not in self.headers:
             raise InvalidHeaders()
+        if self.has_payload() and self.method in (self.GET, self.HEAD):
+            raise MalformedRequest()
         rx.consume(blank_idx + 4)
         if hasattr(self, "_handle_auth_st"):
             # Authenticate & authorize if enabled
@@ -737,22 +739,23 @@ class HttpEngine:
         Route requests based on registered route handlers.
         If no route is registered, fall back to file serving.
         """
-        if self._has_route(self.url) and (
-            self._get_handler(self.url, self.method) is not None
-            or self.method == self.OPTIONS
-            or (
-                self.method == self.HEAD
-                and self._get_handler(self.url, self.GET) is not None
-            )
-        ):
-            if self.method == self.OPTIONS:
-                supported_methods = self._supported_methods(self.url)
-                self.set_response_header(b"allow", b", ".join(supported_methods))
-                self.terminate(204)
+        has_route = self._has_route(self.url)
+        handler = self._get_handler(self.url, self.method) if has_route else None
+
+        if not has_route:
+            if self.method in (self.GET, self.HEAD):
+                # No route - fallback: attempt to serve file
+                self._is_req_complete = True
+                self.state = self._fs_retrieve_st
                 return
+            self.terminate(404)
+            return
+
+        if handler is not None or (
+            self.method == self.HEAD
+            and self._get_handler(self.url, self.GET) is not None
+        ):
             if self.has_payload():
-                if self.method in (self.GET, self.HEAD):
-                    raise MalformedRequest()
                 if self.is_multipart():
                     if hasattr(self, "_start_multipart_parser_st"):
                         self.state = getattr(self, "_start_multipart_parser_st")
@@ -771,23 +774,14 @@ class HttpEngine:
                 self.state = self._handle_route_st
             return
 
-        # Request does not have a registered route
-        if (
-            self._has_route(self.url)
-            and self._get_handler(self.url, self.method) is None
-        ):
+        if handler is None or self.method == self.OPTIONS:
             supported_methods = self._supported_methods(self.url)
             self.set_response_header(b"allow", b", ".join(supported_methods))
-            self.terminate(405)
+            if self.method == self.OPTIONS:
+                self.terminate(204)
+            else:
+                self.terminate(405)
             return
-        # Fallback: serve file
-        if self.method in (self.GET, self.HEAD):
-            if self.has_payload():
-                raise MalformedRequest()
-            self._is_req_complete = True
-            self.state = self._fs_retrieve_st
-            return
-        self.terminate(404)
 
     def _recv_chunk_size_st(self, rx):
         """
