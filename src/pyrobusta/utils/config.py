@@ -71,13 +71,8 @@ class Config:
         try:
             with open(self.path, encoding="utf-8") as conf:
                 for line in conf:
-                    line = line.rstrip("\r\n")
-                    if not line:
-                        continue
-                    comment = line.find("#")
-                    if comment >= 0:
-                        line = line[:comment]
-                    if not line.strip():
+                    line = line.strip()
+                    if not line or line.startswith("#"):
                         continue
                     key, value = line.split("=", 1)
                     key = key.strip().lower()
