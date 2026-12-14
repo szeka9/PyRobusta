@@ -21,15 +21,15 @@ configuration API.
 ## Configuration Format & Deployment
 
 Configuration overrides can be provided through `pyrobusta.env`, using standard `.env` syntax.
-`pyrobusta.env` must be stored in the server root. Inline comments are supported using `#`.
+`pyrobusta.env` must be stored in the server root. Standalone comments can be written with `#`, inline comments are not supported.
 
 ```
 # /pyrobusta.env - Example configuration
 
-socket_max_con=2        # allow two simultaneous socket connections
-http_multipart=False    # turn off multipart parser to lower heap usage
-http_mem_cap=0.05       # limit heap usage of stream buffers to 5% of the total heap
-tls=False               # turn off TLS
+socket_max_con=2
+http_multipart=False
+http_mem_cap=0.05
+tls=False
 ```
 
 Perform a soft reset and upload `pyrobusta.env` using mpremote.
